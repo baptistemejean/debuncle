@@ -1,71 +1,38 @@
-from flaskr.lib.check import ClaimCheck
 from flaskr.lib.extract import ClaimExtraction
-from flaskr.utils.parser import Parser
-from flask import Flask, jsonify, request
-from flask_cors import CORS, cross_origin
+from flask import Flask, request
 import json
 import os
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
-from flask import request
 from dotenv import load_dotenv
 from werkzeug.exceptions import HTTPException, Unauthorized, InternalServerError
 from flask_socketio import SocketIO, emit, ConnectionRefusedError
-import json
 import requests
 import db
 from flaskr.lib.types import PostData
 
-        
 load_dotenv()
-
-def generate(data: PostData, sid: str):
-    claim_extraction = ClaimExtraction(socketio)
-    extracted = claim_extraction.extract(data.text, data.images, sid)
-    # data = claim_check.batch_check(extracted["claims"])
-
-    return data
-
-def format_request_data(data):
-    try:
-        images = data["images"]
-        for v in data["videos"]:
-            images.append(v["thumbnail"])
-        text = f"{data['name']} (@{data['handle']}):\n{data['text']}"
-
-        return text, images
-    except Exception as e:
-        print(f"Wrong request format: {e}")
 
 app = Flask(__name__)
 
-# Production configuration
 app.config.update(
     SECRET_KEY=os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production'),
     ENV=os.getenv('FLASK_ENV', 'production'),
     DEBUG=os.getenv('FLASK_DEBUG', 'False').lower() == 'true',
     TESTING=False,
-    # Security settings
     SESSION_COOKIE_SECURE=True,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
     PERMANENT_SESSION_LIFETIME=3600,
 )
 
-# CORS(app, resources={
-#     r"/*": {
-#         "origins": f"chrome-extension://{os.getenv('EXTENSION_ID')}"
-#     }
-# })
-
-# limiter = Limiter(
-#     get_remote_address,
-#     app=app,
-#     default_limits=["200 per day"],
-#     storage_uri="memory://",
-# )
-
 socketio = SocketIO(app, logger=True, json=json, always_connect=False, cors_credentials=True, cors_allowed_origins=f"chrome-extension://{os.getenv('EXTENSION_ID')}")
+
+conn = db.connect()
+
+def generate(data: PostData, sid: str):
+    images = data.images + [v.thumbnail for v in data.videos]
+    text = f"{data.name} (@{data.handle}):\n{data.text}"
+    claim_extraction = ClaimExtraction(socketio)
+    claim_extraction.extract(text, images, sid)
 
 @app.errorhandler(HTTPException)
 def handle_exception(e):
@@ -131,7 +98,4 @@ def handle_generate(json):
 
 
 if __name__ == "__main__":
-    conn = db.connect()
-    if (conn): 
-        socketio.run(app)
-        conn.close()
+    socketio.run(app)

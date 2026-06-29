@@ -16,7 +16,7 @@ class ClaimExtraction():
     self.prompt_id = "pmpt_68de89ee123c8194ac4d8bd452eafc810e2280cfde2ef08f"
     self.version = 7
     self.claim_check = ClaimCheck(socket)
-    self.socket = socket
+    self.socket = socket  
 
   def extract(self, text, images, conn_id) -> Claims:
     try:
@@ -68,8 +68,9 @@ class ClaimExtraction():
                 current_label += token
                 if '"' in token:
                     in_label = False
+                    full_label = current_label.rstrip('"').rstrip()
                     current_id += 1
-                    self.stream_new(current_id, conn_id)
+                    self.stream_new(current_id, conn_id, full_label)
                 else: self.stream_update(current_id, token, conn_id)
 
               buffer.write(token)
@@ -99,8 +100,8 @@ class ClaimExtraction():
   def stream_update(self, id, token, conn_id):
     self.socket.emit("label_delta", {"token": token, "id": id}, to=conn_id)
 
-  def stream_new(self, id, conn_id):
-    self.socket.emit("label_new", {"id": id}, to=conn_id)
+  def stream_new(self, id, conn_id, full_label):
+    self.socket.emit("label_new", {"id": id, "label": full_label}, to=conn_id)
 
-  def generate_check(self, claim: ClaimExtract, id, conn_id, ):
-     self.claim_check.check_single(claim, id, conn_id)
+  def generate_check(self, claim: ClaimExtract, id, conn_id):
+    self.socket.start_background_task(self.claim_check.check_single, claim, id, conn_id)

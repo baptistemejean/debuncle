@@ -83,9 +83,12 @@ const Home: React.FC = () => {
   });
 
   useListener("label_new", (data) => {
+    console.log(data);
     setClaims((prevClaims) => {
       if (prevClaims && prevClaims.length > 0) {
-        return [...prevClaims, { label: "", id: data.id }];
+        const n = [...prevClaims, { label: "", id: data.id }];
+        n[n.length - 2].label = data.label.split('"')[0];
+        return n;
       } else {
         return [{ label: "", id: data.id }];
       }
@@ -100,6 +103,15 @@ const Home: React.FC = () => {
     });
   });
 
+  useListener("summary_complete", (data) => {
+    setClaims((prevClaims) => {
+      if (!prevClaims?.length) return prevClaims;
+      return prevClaims.map((v) =>
+        v.id == data.id ? { ...v, summary: data.summary, score: data.score } : v
+      );
+    });
+  });
+
   const hasAttachments = post && (post.images.length > 0 || post.videos.length > 0);
 
   return !connecting ? (
@@ -108,7 +120,7 @@ const Home: React.FC = () => {
         {ispostLoading || isRequestLoading ? (
           <LoadingSpinner />
         ) : claims ? (
-          <ClaimList claims={claims} />
+          <ClaimList claims={claims.slice(0, -1)} />
         ) : post ? (
           <>
             <PostPreview post={post} includeAttachments={includeAttachments} setIncludeAttachments={setIncludeAttachments} hasAttachments={!!hasAttachments} />

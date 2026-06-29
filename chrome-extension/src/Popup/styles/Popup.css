@@ -300,6 +300,7 @@
   align-items: stretch;
   justify-content: start;
   line-height: normal;
+  border: none;
 }
 
 .claim-container {
@@ -308,9 +309,9 @@
   align-items: stretch;
   justify-content: start;
   row-gap: 12px;
-  border-top: solid #ffffff22 1px;
-  padding-top: 1.2rem;
-  margin-top: 1.2rem;
+  border-bottom: solid #ffffff22 1px;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
 }
 
 .claim {
